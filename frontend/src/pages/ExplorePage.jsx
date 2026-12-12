@@ -40,6 +40,10 @@ export default function ExplorePage() {
     }),
   );
   const [category, setCategory] = useState("");
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
+  const [bedrooms, setBedrooms] = useState("");
+  const [sort, setSort] = useState("");
   const [mapStays, setMapStays] = useState([]);
   const [hoveredId, setHoveredId] = useState(null);
 
@@ -54,7 +58,16 @@ export default function ExplorePage() {
     (search ? `Homes in and around ${search}` : city ? `Stays in ${city}` : "Explore places to stay");
 
   function toggleFilter(filter) {
-    setActiveFilters((current) => (current.includes(filter) ? [] : [filter]));
+    setActiveFilters((current) => (current.includes(filter) ? current.filter((item) => item !== filter) : [...current, filter]));
+  }
+
+  const filterCount = activeFilters.length + [minPrice, maxPrice, bedrooms].filter(Boolean).length;
+
+  function clearFilters() {
+    setActiveFilters([]);
+    setMinPrice("");
+    setMaxPrice("");
+    setBedrooms("");
   }
 
   return (
@@ -70,17 +83,39 @@ export default function ExplorePage() {
           <details className="search-filter-menu">
             <summary className="category-chip filters-button">
               <SlidersHorizontal size={15} />
-              Filters{activeFilters.length ? ` · ${activeFilters.length}` : ""}
+              Filters{filterCount ? ` · ${filterCount}` : ""}
             </summary>
 
             <div className="search-filter-popover">
               <div className="search-filter-popover-heading">
                 <strong>Filters</strong>
-                {activeFilters.length > 0 && (
-                  <button className="text-button" type="button" onClick={() => setActiveFilters([])}>
+                {filterCount > 0 && (
+                  <button className="text-button" type="button" onClick={clearFilters}>
                     Clear all
                   </button>
                 )}
+              </div>
+
+              <div className="filter-fields">
+                <label>
+                  Min price ($)
+                  <input type="number" min="0" value={minPrice} onChange={(event) => setMinPrice(event.target.value)} />
+                </label>
+                <label>
+                  Max price ($)
+                  <input type="number" min="0" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} />
+                </label>
+                <label>
+                  Bedrooms
+                  <select value={bedrooms} onChange={(event) => setBedrooms(event.target.value)}>
+                    <option value="">Any</option>
+                    {[1, 2, 3, 4, 5].map((count) => (
+                      <option key={count} value={count}>
+                        {count}+
+                      </option>
+                    ))}
+                  </select>
+                </label>
               </div>
 
               {searchFilters.map((filter) => (
@@ -127,6 +162,13 @@ export default function ExplorePage() {
           </div>
         )}
 
+        <select className="sort-select" aria-label="Sort by" value={sort} onChange={(event) => setSort(event.target.value)}>
+          <option value="">Recommended</option>
+          <option value="priceAsc">Price: low to high</option>
+          <option value="priceDesc">Price: high to low</option>
+          <option value="rating">Top rated</option>
+        </select>
+
         {isResultsView && (
           <button className="text-button" type="button" onClick={() => setParams({})}>
             Clear search
@@ -148,6 +190,12 @@ export default function ExplorePage() {
             date={params.get("date") || ""}
             category={isResultsView ? "" : category}
             limit={400}
+            checkIn={params.get("checkIn") || ""}
+            checkOut={params.get("checkOut") || ""}
+            minPrice={minPrice}
+            maxPrice={maxPrice}
+            bedrooms={bedrooms}
+            sort={sort}
             minGuests={Number(params.get("guests")) || 0}
           />
         </div>

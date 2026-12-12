@@ -1,7 +1,8 @@
 
 import { useEffect, useRef, useState } from "react";
-import { Menu, Search, UserRound, X } from "lucide-react";
+import { MapPin, Menu, Search, UserRound, X } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { api } from "../api.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import NavIllustration from "./NavIllustration.jsx";
 
@@ -14,40 +15,60 @@ const sections = [
 ];
 
 const suggestedDestinations = [
-  { city: "Islamabad", country: "Pakistan", description: "Guests interested in Lahore also looked here", image: "https://a0.muscache.com/im/pictures/airbnb-platform-assets/AirbnbPlatformAssets-hawaii-autosuggest-destination-icons-1/original/ef838e5e-251c-424a-85f8-cfb218717f75.png?im_w=120" },
-  { city: "Rawalpindi", country: "Pakistan", description: "Guests interested in Lahore also looked here", image: "https://a0.muscache.com/im/pictures/airbnb-platform-assets/AirbnbPlatformAssets-hawaii-autosuggest-destination-icons-2/original/4f56182b-d556-45ec-95bb-067be0ba62fe.png?im_w=120" },
-  { city: "Murree", country: "Pakistan", description: "For a trip abroad", image: "https://a0.muscache.com/im/pictures/airbnb-platform-assets/AirbnbPlatformAssets-hawaii-autosuggest-destination-icons-2/original/0fdfef7b-76ab-4930-b90e-a19a478d6660.png?im_w=120" },
-  { city: "Nathia Gali", country: "Pakistan", description: "A hidden gem", image: "https://a0.muscache.com/im/pictures/airbnb-platform-assets/AirbnbPlatformAssets-hawaii-autosuggest-destination-icons-2/original/c23eddbf-55e4-4e3d-ab64-85c11f551be3.png?im_w=120" },
-  { city: "Faisalabad", country: "Pakistan", description: "Near you", image: "https://a0.muscache.com/im/pictures/airbnb-platform-assets/AirbnbPlatformAssets-hawaii-autosuggest-destination-icons-2/original/475c6daa-9169-4cdf-8b05-6886e8757a67.png?im_w=120" },
-  { city: "Karachi", country: "Pakistan", description: "Guests interested in Lahore also looked here", image: "https://a0.muscache.com/im/pictures/airbnb-platform-assets/AirbnbPlatformAssets-hawaii-autosuggest-destination-icons-1/original/41c7cc00-da07-4f52-8be9-44794f3f1450.png?im_w=120" },
-  { city: "Dubai", country: "United Arab Emirates", description: "Popular beach destination", image: "https://a0.muscache.com/im/pictures/airbnb-platform-assets/AirbnbPlatformAssets-hawaii-autosuggest-destination-icons-1/original/c98f58bf-8512-43e3-af54-6c1f0b2c8a23.png?im_w=120" },
-  { city: "Bhurban", country: "Pakistan", description: "Guests interested in Lahore also looked here", image: "https://a0.muscache.com/im/pictures/airbnb-platform-assets/AirbnbPlatformAssets-hawaii-autosuggest-destination-icons-2/original/b0d5d3cc-f5d3-4a60-a0cb-0172860decd2.png?im_w=120" },
-  { city: "Kuala Lumpur", country: "Malaysia", description: "For sights like Petronas Twin Towers", image: "https://a0.muscache.com/im/pictures/airbnb-platform-assets/AirbnbPlatformAssets-hawaii-autosuggest-destination-icons-1/original/fa207fff-f2dc-4bf9-aa7c-d741bf9f621c.png?im_w=120" },
-  { city: "Abbottabad", country: "Pakistan", description: "For a trip abroad", image: "https://a0.muscache.com/im/pictures/airbnb-platform-assets/AirbnbPlatformAssets-hawaii-autosuggest-destination-icons-2/original/8f39e6df-a319-4a1e-834e-60cd0230b643.png?im_w=120" },
-  { city: "Al Madinah al Munawwarah", country: "Saudi Arabia", description: "For sights like Al-Masjid an-Nabawi", image: "https://a0.muscache.com/im/pictures/airbnb-platform-assets/AirbnbPlatformAssets-hawaii-autosuggest-destination-icons-2/original/e6abaebf-f910-42e2-b891-d8f262b6ee1d.png?im_w=120" },
-  { city: "Jeddah", country: "Saudi Arabia", description: "For its stunning architecture", image: "https://a0.muscache.com/im/pictures/airbnb-platform-assets/AirbnbPlatformAssets-hawaii-autosuggest-destination-icons-1/original/5d2ff9e9-9e15-45b9-bfb2-d3f192198eca.png?im_w=120" },
-  { city: "Baku", country: "Azerbaijan", description: "For its bustling nightlife", image: "https://a0.muscache.com/im/pictures/airbnb-platform-assets/AirbnbPlatformAssets-hawaii-autosuggest-destination-icons-1/original/a2d4538a-cccd-44cb-a2fd-89bcffd12f32.png?im_w=120" },
-  { city: "Karachi Central", country: "Pakistan", description: "For a trip abroad", image: "https://a0.muscache.com/im/pictures/airbnb-platform-assets/AirbnbPlatformAssets-hawaii-autosuggest-destination-icons-2/original/b0d5d3cc-f5d3-4a60-a0cb-0172860decd2.png?im_w=120" },
-  { city: "Peshawar", country: "Pakistan", description: "A hidden gem", image: "https://a0.muscache.com/im/pictures/airbnb-platform-assets/AirbnbPlatformAssets-hawaii-autosuggest-destination-icons-2/original/8f39e6df-a319-4a1e-834e-60cd0230b643.png?im_w=120" },
-  { city: "Istanbul", country: "Türkiye", description: "For sights like Galata Tower", image: "https://a0.muscache.com/im/pictures/airbnb-platform-assets/AirbnbPlatformAssets-hawaii-autosuggest-destination-icons-1/original/2a08b260-09ac-40f4-9580-7d418cd0bb2f.png?im_w=120" },
-  { city: "London", country: "United Kingdom", description: "For its top-notch dining", image: "https://a0.muscache.com/im/pictures/airbnb-platform-assets/AirbnbPlatformAssets-hawaii-autosuggest-destination-icons-2/original/43b6be43-d8d8-4a97-9c17-e52b6e65ce66.png?im_w=120" },
-  { city: "Riyadh", country: "Saudi Arabia", description: "For a trip abroad", image: "https://a0.muscache.com/im/pictures/airbnb-platform-assets/AirbnbPlatformAssets-hawaii-autosuggest-destination-icons-1/original/ed75c050-042b-44ba-a991-54044d93a91b.png?im_w=120" },
-  { city: "Casablanca", country: "Morocco", description: "For sights like Hassan II Mosque", image: "https://a0.muscache.com/im/pictures/airbnb-platform-assets/AirbnbPlatformAssets-hawaii-autosuggest-destination-icons-1/original/6d1d155d-c7db-49d7-87b2-3864332d1487.png?im_w=120" },
-  { city: "Bangkok", country: "Thailand", description: "For its bustling nightlife", image: "https://a0.muscache.com/im/pictures/airbnb-platform-assets/AirbnbPlatformAssets-hawaii-autosuggest-destination-icons-2/original/2ddfa4b7-298d-4c4a-95d1-dacb51ac741a.png?im_w=120" },
+  { city: "Islamabad", country: "Pakistan", description: "Guests interested in Lahore also looked here" },
+  { city: "Rawalpindi", country: "Pakistan", description: "Guests interested in Lahore also looked here" },
+  { city: "Murree", country: "Pakistan", description: "For a trip abroad" },
+  { city: "Nathia Gali", country: "Pakistan", description: "A hidden gem" },
+  { city: "Faisalabad", country: "Pakistan", description: "Near you" },
+  { city: "Karachi", country: "Pakistan", description: "Guests interested in Lahore also looked here" },
+  { city: "Dubai", country: "United Arab Emirates", description: "Popular beach destination" },
+  { city: "Bhurban", country: "Pakistan", description: "Guests interested in Lahore also looked here" },
+  { city: "Kuala Lumpur", country: "Malaysia", description: "For sights like Petronas Twin Towers" },
+  { city: "Abbottabad", country: "Pakistan", description: "For a trip abroad" },
+  { city: "Al Madinah al Munawwarah", country: "Saudi Arabia", description: "For sights like Al-Masjid an-Nabawi" },
+  { city: "Jeddah", country: "Saudi Arabia", description: "For its stunning architecture" },
+  { city: "Baku", country: "Azerbaijan", description: "For its bustling nightlife" },
+  { city: "Karachi Central", country: "Pakistan", description: "For a trip abroad" },
+  { city: "Peshawar", country: "Pakistan", description: "A hidden gem" },
+  { city: "Istanbul", country: "Türkiye", description: "For sights like Galata Tower" },
+  { city: "London", country: "United Kingdom", description: "For its top-notch dining" },
+  { city: "Riyadh", country: "Saudi Arabia", description: "For a trip abroad" },
+  { city: "Casablanca", country: "Morocco", description: "For sights like Hassan II Mosque" },
+  { city: "Bangkok", country: "Thailand", description: "For its bustling nightlife" },
 ];
+
+const shiftDay = (value, days) => new Date(new Date(value).getTime() + days * 86400000).toISOString().slice(0, 10);
+const nextDay = (value) => shiftDay(value, 1);
 
 export default function Navbar() {
   const { user, signOut } = useAuth();
 
   const [destination, setDestination] = useState("");
   const [date, setDate] = useState("");
+  const [checkOut, setCheckOut] = useState("");
+  const [unread, setUnread] = useState(0);
   const [type, setType] = useState("");
+  const today = new Date().toLocaleDateString("en-CA");
   const [menuOpen, setMenuOpen] = useState(false);
   const [destinationSuggestionsOpen, setDestinationSuggestionsOpen] = useState(false);
   const destinationSearchRef = useRef(null);
 
   const navigate = useNavigate();
   const location = useLocation();
+
+  useEffect(() => {
+    if (!user) {
+      setUnread(0);
+      return undefined;
+    }
+    const check = () =>
+      api("/messages/unread")
+        .then((data) => setUnread(data.unread))
+        .catch(() => {});
+    check();
+    const timer = setInterval(check, 30000);
+    return () => clearInterval(timer);
+  }, [user, location.pathname]);
 
   const isServicePage = location.pathname === "/services";
 
@@ -102,7 +123,13 @@ function submitSearch(event) {
     params.set("search", searchLocation);
     if (type) params.set("guests", type);
   }
-  if (date) params.set("date", date);
+  if (isServicePage) {
+    if (date) params.set("date", date);
+  } else if (date || checkOut) {
+    // Only one of the two dates chosen: search for a one-night stay
+    params.set("checkIn", date || shiftDay(checkOut, -1));
+    params.set("checkOut", checkOut || nextDay(date));
+  }
 
   navigate(`/explore?${params.toString()}`);
 
@@ -121,6 +148,7 @@ function submitSearch(event) {
   function changeSection(section) {
     setType("");
     setDate("");
+    setCheckOut("");
     setMenuOpen(false);
     navigate(section.to);
   }
@@ -142,10 +170,33 @@ function submitSearch(event) {
     }
   }
 
+  function dateField(label, value, min, onChange) {
+    return (
+      <label className={`search-field date-field${value ? " has-date" : ""}`}>
+        <span>{label}</span>
+        <span className="date-display">
+          {value
+            ? new Date(`${value}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })
+            : "Add date"}
+        </span>
+        <input
+          className="date-picker-input"
+          type="date"
+          aria-label={label}
+          value={value}
+          min={min}
+          onChange={(event) => onChange(event.target.value)}
+          onClick={openDatePicker}
+          onFocus={openDatePicker}
+        />
+      </label>
+    );
+  }
+
   return (
     <header className="site-header">
 
-      {/* Airbnb Brand */}
+      {/* Brand */}
       <Link to="/" className="brand bnb-brand" aria-label="The bnb home">
         <img src="/bnb-logo.svg" alt="" className="bnb-logo" />
         <span className="bnb-name">The bnb</span>
@@ -229,7 +280,7 @@ function submitSearch(event) {
                 <>
                   <p className="destination-suggestions-heading">Recent searches</p>
                   <button className="destination-suggestion" type="button" onClick={() => chooseDestination("Lahore")}>
-                    <img src="https://a0.muscache.com/im/pictures/airbnb-platform-assets/AirbnbPlatformAssets-hawaii-autosuggest-destination-icons-1/original/c0d7073d-12cf-4674-ba28-2b6c38cae3fc.png?im_w=120" alt="" />
+                    <span className="suggestion-icon"><MapPin size={20} /></span>
                     <span><strong>Lahore</strong><small>Nov 6 – 8 · Nov 6 – 8</small></span>
                   </button>
                 </>
@@ -237,15 +288,15 @@ function submitSearch(event) {
               <p className="destination-suggestions-heading">Suggested destinations</p>
               {!destination.trim() && (
                 <button className="destination-suggestion" type="button" onClick={() => chooseDestination("Lahore")}>
-                  <img src="https://a0.muscache.com/im/pictures/airbnb-platform-assets/AirbnbPlatformAssets-hawaii-autosuggest-destination-icons-2/original/ea5e5ee3-e9d8-48a1-b7e9-1003bf6fe850.png?im_w=120" alt="" />
+                  <span className="suggestion-icon"><MapPin size={20} /></span>
                   <span><strong>Nearby</strong><small>Find what’s around you</small></span>
                 </button>
               )}
               {suggestedDestinations
                 .filter(({ city, country }) => !destination.trim() || `${city}, ${country}`.toLowerCase().includes(destination.trim().toLowerCase()))
-                .map(({ city, country, description, image }) => (
+                .map(({ city, country, description }) => (
                   <button className="destination-suggestion" type="button" key={city} onClick={() => chooseDestination(city)}>
-                    <img src={image} alt="" />
+                    <span className="suggestion-icon"><MapPin size={20} /></span>
                     <span><strong>{city}, {country}</strong><small>{description}</small></span>
                   </button>
                 ))}
@@ -258,30 +309,16 @@ function submitSearch(event) {
 
         <span className="nav-search-divider" aria-hidden="true" />
         
-<label className={`search-field date-field${date ? " has-date" : ""}`}>
-  <span>When</span>
-
-  <span className="date-display">
-    {date
-      ? new Date(`${date}T12:00:00`).toLocaleDateString("en-US", {
-          month: "short",
-          day: "numeric",
-          year: "numeric",
-        })
-      : "Add dates"}
-  </span>
-
-  <input
-    className="date-picker-input"
-    type="date"
-    aria-label="Choose a date"
-    value={date}
-    min={new Date().toLocaleDateString("en-CA")}
-    onChange={(event) => setDate(event.target.value)}
-    onClick={openDatePicker}
-    onFocus={openDatePicker}
-  />
-</label>
+{dateField(isServicePage ? "When" : "Check in", date, today, (value) => {
+          setDate(value);
+          if (checkOut && checkOut <= value) setCheckOut("");
+        })}
+        {!isServicePage && (
+          <>
+            <span className="nav-search-divider" aria-hidden="true" />
+            {dateField("Check out", checkOut, nextDay(date || today), setCheckOut)}
+          </>
+        )}
 
         <span className="nav-search-divider" aria-hidden="true" />
 
@@ -337,6 +374,14 @@ function submitSearch(event) {
 
               <Link to="/trips" onClick={() => setMenuOpen(false)}>
                 My trips
+              </Link>
+
+              <Link to="/messages" onClick={() => setMenuOpen(false)}>
+                Messages {unread > 0 && <span className="menu-badge">{unread}</span>}
+              </Link>
+
+              <Link to="/profile" onClick={() => setMenuOpen(false)}>
+                Profile
               </Link>
 
               <Link to="/favorites" onClick={() => setMenuOpen(false)}>

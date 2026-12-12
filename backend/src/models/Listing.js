@@ -17,6 +17,8 @@ const listingSchema = new mongoose.Schema(
     price: { type: Number, required: true, min: 0, max: 100000 },
     // night = per night (stays / hotels), guest = per person, group = flat price
     priceUnit: { type: String, enum: ["night", "guest", "group"], default: "night" },
+    // One-off fee added to the nightly total
+    cleaningFee: { type: Number, min: 0, max: 10000, default: 0 },
     minimumSpend: { type: Number, min: 0 },
     comingSoon: { type: Boolean, default: false },
     badge: { type: String, trim: true, maxlength: 30 },

@@ -15,15 +15,15 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, getErrorMessage } from "../api.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useFavorites } from "../context/FavoritesContext.jsx";
 import { ErrorState, LoadingState } from "../components/PageStates.jsx";
+import MessageButton from "../components/MessageButton.jsx";
+import { ReviewList } from "../components/Reviews.jsx";
 import ListingMap from "../components/ListingMap.jsx";
 import { FALLBACK_IMAGE, imageUrl, listingImages } from "../utils/images.js";
-
-const MAX_GUESTS = 12;
 
 // Click anywhere in a date box (not only the small calendar icon) to open the calendar
 function openPicker(event) {
@@ -49,6 +49,7 @@ function nightsBetween(checkIn, checkOut) {
 
 export default function ListingPage() {
   const { id } = useParams();
+  const [params] = useSearchParams();
   const { user } = useAuth();
   const { ids, toggle } = useFavorites();
   const navigate = useNavigate();
@@ -70,8 +71,12 @@ export default function ListingPage() {
     setLoading(true);
     setError("");
     setStay(null);
-    setCheckIn("");
-    setCheckOut("");
+    // Start with the dates from the search, when there are any
+    const wantedIn = params.get("checkIn") || "";
+    const wantedOut = params.get("checkOut") || "";
+    const validDates = wantedIn >= todayString() && (!wantedOut || wantedOut > wantedIn);
+    setCheckIn(validDates ? wantedIn : "");
+    setCheckOut(validDates ? wantedOut : "");
     setGuests(1);
     setMessage("");
 
@@ -79,6 +84,8 @@ export default function ListingPage() {
       .then(([{ listing }, availability]) => {
         if (!active) return;
         setStay(listing);
+        const wantedGuests = Math.floor(Number(params.get("guests"))) || 1;
+        setGuests(Math.min(Math.max(1, wantedGuests), listing.guests));
         setBooked(Array.isArray(availability.booked) ? availability.booked : []);
       })
       .catch((requestError) => active && setError(getErrorMessage(requestError)))
@@ -87,10 +94,13 @@ export default function ListingPage() {
     return () => {
       active = false;
     };
+    // The search dates only fill the form when the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
   const photos = useMemo(() => (stay ? listingImages(stay) : []), [stay]);
   const isActivity = stay?.kind === "Experience" || stay?.kind === "Service";
+  const maxGuests = stay?.guests || 1;
   const unit = stay?.priceUnit || "night";
 
   const bookedRanges = useMemo(
@@ -99,6 +109,7 @@ export default function ListingPage() {
   );
 
   // Price for the chosen dates / guests
+  const cleaningFee = stay?.cleaningFee || 0;
   const nights = isActivity ? 0 : nightsBetween(checkIn, checkOut);
   let total = 0;
   if (stay) {
@@ -108,7 +119,7 @@ export default function ListingPage() {
         if (stay.minimumSpend) total = Math.max(total, stay.minimumSpend);
       }
     } else {
-      total = stay.price * nights;
+      total = nights ? stay.price * nights + cleaningFee : 0;
     }
   }
 
@@ -145,22 +156,24 @@ export default function ListingPage() {
       setMessage(`Those dates are already booked (${formatDay(conflict.checkIn)} – ${formatDay(conflict.checkOut)}).`);
       return;
     }
-    if (guests < 1 || guests > MAX_GUESTS) {
-      setMessage(`Guests must be between 1 and ${MAX_GUESTS}.`);
+    if (guests < 1 || guests > maxGuests) {
+      setMessage(`Guests must be between 1 and ${maxGuests}.`);
       return;
     }
     if (!user) {
-      navigate("/login", { state: { from: `/stays/${stay._id}` } });
+      navigate("/login", {
+        state: { from: `/stays/${stay._id}?${new URLSearchParams({ checkIn, checkOut, guests: String(guests) })}` },
+      });
       return;
     }
 
     setBooking(true);
     try {
-      await api("/bookings", {
+      const { booking: created } = await api("/bookings", {
         method: "POST",
         body: JSON.stringify({ listingId: stay._id, checkIn, checkOut: isActivity ? undefined : checkOut, guests }),
       });
-      navigate("/trips", { state: { booked: true } });
+      navigate("/trips", { state: { booked: created.status } });
     } catch (requestError) {
       setMessage(getErrorMessage(requestError));
       api(`/listings/${id}/availability`).then((data) => setBooked(data.booked || [])).catch(() => {});
@@ -173,7 +186,9 @@ export default function ListingPage() {
     ? "Coming soon"
     : booking
       ? "Reserving…"
-      : "Reserve your stay";
+      : stay.instantBook
+        ? "Book instantly"
+        : "Request to book";
 
   return (
     <main className="detail-page">
@@ -190,8 +205,8 @@ export default function ListingPage() {
           <h1>{stay.title}</h1>
           <p className="detail-location">
             <MapPin size={15} /> {stay.location} <span>·</span>
-            <Star size={14} fill="currentColor" /> {Number(stay.rating || 5).toFixed(2)}
-            {stay.reviews > 0 && <span className="detail-reviews"> ({stay.reviews} reviews)</span>}
+            <Star size={14} fill="currentColor" /> <span>{stay.reviews > 0 ? Number(stay.rating).toFixed(2) : "New"}</span>
+            {stay.reviews > 0 && <span className="detail-reviews"> ({stay.reviews} review{stay.reviews === 1 ? "" : "s"})</span>}
           </p>
         </div>
 
@@ -280,13 +295,20 @@ export default function ListingPage() {
             <div className="host-avatar">{stay.host?.name?.slice(0, 1) || "S"}</div>
             <div>
               <h2>Hosted by {stay.host?.name || "a Stayora host"}</h2>
-              <p>{isActivity ? "A local host, ready to welcome you" : "A thoughtfully prepared place to stay"}</p>
+              <p>
+                {stay.host?.createdAt
+                  ? `Member since ${new Date(stay.host.createdAt).getFullYear()}`
+                  : "A local host, ready to welcome you"}
+              </p>
             </div>
+            {!isOwner && <MessageButton listingId={stay._id}>Message host</MessageButton>}
           </div>
+
+          {stay.host?.bio && <p className="host-bio">{stay.host.bio}</p>}
 
           <div className="detail-facts">
             <span>
-              <Users size={19} /> Up to {MAX_GUESTS} guests
+              <Users size={19} /> Up to {maxGuests} guests
             </span>
             {!isActivity && (
               <>
@@ -333,6 +355,8 @@ export default function ListingPage() {
               </div>
             </div>
           )}
+
+          <ReviewList listingId={stay._id} />
         </section>
 
         <aside className="booking-card">
@@ -346,7 +370,7 @@ export default function ListingPage() {
               </>
             )}
             <span className="rating-inline">
-              <Star size={14} fill="currentColor" /> {Number(stay.rating || 5).toFixed(2)}
+              <Star size={14} fill="currentColor" /> <span>{stay.reviews > 0 ? Number(stay.rating).toFixed(2) : "New"}</span>
             </span>
           </div>
 
@@ -402,7 +426,7 @@ export default function ListingPage() {
                   <Minus size={14} />
                 </button>
                 <span id="booking-guests">{guests}</span>
-                <button type="button" aria-label="Add guest" onClick={() => setGuests(Math.min(MAX_GUESTS, guests + 1))}>
+                <button type="button" aria-label="Add guest" onClick={() => setGuests(Math.min(maxGuests, guests + 1))}>
                   <Plus size={14} />
                 </button>
               </div>
@@ -421,17 +445,34 @@ export default function ListingPage() {
           </form>
 
           {total > 0 && !stay.comingSoon && (
-            <div className="booking-total">
-              <span>
-                {isActivity
-                  ? unit === "guest"
-                    ? `$${stay.price} × ${guests} guest${guests === 1 ? "" : "s"}`
-                    : "Group price"
-                  : `$${stay.price} × ${nights} night${nights === 1 ? "" : "s"}`}
-              </span>
-              <strong>${total}</strong>
-              <span>Cleaning and service fees are not included.</span>
-            </div>
+            <dl className="booking-lines">
+              <div>
+                <dt>
+                  {isActivity
+                    ? unit === "guest"
+                      ? `$${stay.price} × ${guests} guest${guests === 1 ? "" : "s"}`
+                      : "Group price"
+                    : `$${stay.price} × ${nights} night${nights === 1 ? "" : "s"}`}
+                </dt>
+                <dd>${isActivity ? (unit === "guest" ? stay.price * guests : stay.price) : stay.price * nights}</dd>
+              </div>
+              {!isActivity && cleaningFee > 0 && (
+                <div>
+                  <dt>Cleaning fee</dt>
+                  <dd>${cleaningFee}</dd>
+                </div>
+              )}
+              {isActivity && stay.minimumSpend > 0 && total === stay.minimumSpend && (
+                <div>
+                  <dt>Minimum spend</dt>
+                  <dd>${stay.minimumSpend}</dd>
+                </div>
+              )}
+              <div className="total">
+                <dt>Total</dt>
+                <dd>${total}</dd>
+              </div>
+            </dl>
           )}
 
           {bookedRanges.length > 0 && !isActivity && (
@@ -443,7 +484,7 @@ export default function ListingPage() {
 
           <p className="booking-note">
             <CalendarDays size={14} />{" "}
-            The host confirms your request · You won't be charged yet
+            {stay.instantBook ? "Confirmed right away" : "The host confirms your request"} · You pay after it is confirmed
           </p>
         </aside>
       </div>

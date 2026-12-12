@@ -108,9 +108,9 @@ a.experience-title:hover, .service-title a:hover { text-decoration: underline; }
 .leaflet-popup-content-wrapper { border-radius: 14px; }
 
 /* ---- Brand: The bnb ---- */
-.bnb-brand { gap: 10px; color: #ff385c; }
+.bnb-brand { gap: 10px; color: #e35d48; }
 .bnb-logo { width: 40px; height: 40px; display: block; }
-.bnb-name { font: 800 24px "Manrope", "DM Sans", sans-serif; letter-spacing: -1px; color: #ff385c; }
+.bnb-name { font: 800 24px "Manrope", "DM Sans", sans-serif; letter-spacing: -1px; color: #e35d48; }
 .brand.bnb-brand img { width: 40px; }
 
 /* ---- Admin page ---- */

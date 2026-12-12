@@ -12,6 +12,7 @@ const userSchema = new mongoose.Schema(
       maxlength: 254,
     },
     passwordHash: { type: String, required: true, select: false },
+    bio: { type: String, trim: true, maxlength: 500, default: "" },
     favorites: [{ type: mongoose.Schema.Types.ObjectId, ref: "Listing" }],
   },
   { timestamps: true },

@@ -10,9 +10,13 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { api, getErrorMessage } from "../api.js";
+import { imageUrl } from "../utils/images.js";
 import { useAuth } from "../context/AuthContext.jsx";
+import MessageButton from "../components/MessageButton.jsx";
+import PayPanel from "../components/PayPanel.jsx";
+import { ReviewForm } from "../components/Reviews.jsx";
 import StayCard from "../components/StayCard.jsx";
 import { ErrorState, LoadingState } from "../components/PageStates.jsx";
 
@@ -174,7 +178,7 @@ export function DashboardPage() {
           <div className="booking-list">
             {trips.slice(0, 6).map((trip) => (
               <article className="trip-card" key={trip._id}>
-                <img src={trip.listing?.image} alt={trip.listing?.title || "Booked stay"} />
+                <img src={imageUrl(trip.listing?.image, 400)} alt={trip.listing?.title || "Booked stay"} />
 
                 <div className="trip-info">
                   <p className="eyebrow">
@@ -197,7 +201,7 @@ export function DashboardPage() {
                   <strong>Total ${trip.totalPrice}</strong>
                 </div>
 
-                {trip.status !== "cancelled" && (
+                {trip.status !== "cancelled" && new Date(trip.checkOut) > new Date() && (
                   <button className="outline-button cancel-button" type="button" onClick={() => cancelTrip(trip._id)}>
                     Cancel reservation
                   </button>
@@ -288,7 +292,7 @@ export function DashboardPage() {
             {hostBookings.map((booking) => (
               <article className="trip-card" key={booking._id}>
                 <img
-                  src={booking.listing?.image}
+                  src={imageUrl(booking.listing?.image, 400)}
                   alt={booking.listing?.title || "Booked stay"}
                 />
 
@@ -312,7 +316,14 @@ export function DashboardPage() {
                   </p>
 
                   <p>{booking.guests} guests</p>
-                  <strong>Total: ${booking.totalPrice}</strong>
+                  <strong>
+                    Total: ${booking.totalPrice}
+                    {booking.status === "confirmed" && (booking.paymentStatus === "paid" ? " · Paid" : " · Not paid yet")}
+                  </strong>
+
+                  <div className="managed-stay-actions">
+                    <MessageButton bookingId={booking._id}>Message guest</MessageButton>
+                  </div>
 
                   {booking.status === "pending" && (
                     <div className="managed-stay-actions">
@@ -450,15 +461,20 @@ export function FavoritesPage() {
   );
 }
 
+const paymentText = { paid: "Paid", unpaid: "Not paid yet", refund_due: "Refund on its way", refunded: "Refunded" };
+
 export function TripsPage() {
+  const [params, setParams] = useSearchParams();
   const location = useLocation();
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(
-    location.state?.booked
-      ? "Your stay is reserved. You can see the details below."
-      : ""
+    location.state?.booked === "confirmed"
+      ? "Your booking is confirmed. You can pay for it below."
+      : location.state?.booked
+        ? "Your request was sent. The host will confirm it soon."
+        : ""
   );
 
   const load = useCallback(() => {
@@ -476,16 +492,39 @@ export function TripsPage() {
     load();
   }, [load]);
 
+  // Back from a payment page
+  useEffect(() => {
+    const sessionId = params.get("paid");
+    const result = params.get("payment");
+    if (!sessionId && !result) return;
+    setParams({}, { replace: true });
+
+    if (sessionId) {
+      api("/payments/stripe/confirm", { method: "POST", body: { sessionId } })
+        .then(({ status }) => {
+          setNotice(status === "paid" ? "Payment received. Enjoy your trip!" : "Your payment is being processed.");
+          load();
+        })
+        .catch((requestError) => setError(getErrorMessage(requestError)));
+    } else if (result === "success") {
+      setNotice("Payment received. Enjoy your trip!");
+    } else if (result === "pending") {
+      setNotice("Your payment is being processed.");
+    } else {
+      setError("The payment was not completed. You can try again below.");
+    }
+  }, [params, setParams, load]);
+
   async function cancelBooking(id) {
     setError("");
 
     try {
-      await api(`/bookings/${id}/cancel`, { method: "PATCH" });
+      const { booking: cancelled } = await api(`/bookings/${id}/cancel`, { method: "PATCH" });
 
       setBookings((current) =>
         current.map((booking) =>
           booking._id === id
-            ? { ...booking, status: "cancelled" }
+            ? { ...booking, status: "cancelled", paymentStatus: cancelled.paymentStatus }
             : booking
         )
       );
@@ -511,7 +550,7 @@ export function TripsPage() {
           {bookings.map((booking) => (
             <article className="trip-card" key={booking._id}>
               <img
-                src={booking.listing?.image}
+                src={imageUrl(booking.listing?.image, 400)}
                 alt={booking.listing?.title || "Booked stay"}
               />
 
@@ -533,17 +572,52 @@ export function TripsPage() {
                   {booking.guests} guests
                 </p>
 
-                <strong>Total ${booking.totalPrice}</strong>
+                <strong>
+                  Total ${booking.totalPrice}
+                  {(booking.status === "confirmed" || ["refund_due", "refunded"].includes(booking.paymentStatus)) &&
+                    ` · ${paymentText[booking.paymentStatus] || paymentText.unpaid}`}
+                </strong>
               </div>
 
-              {booking.status !== "cancelled" && (
-                <button
-                  className="outline-button cancel-button"
-                  onClick={() => cancelBooking(booking._id)}
-                >
-                  Cancel reservation
-                </button>
+              <div className="trip-actions">
+                {booking.listing && <MessageButton bookingId={booking._id}>Message host</MessageButton>}
+                {booking.status !== "cancelled" && new Date(booking.checkOut) > new Date() && (
+                  <button
+                    className="outline-button cancel-button"
+                    type="button"
+                    onClick={() => cancelBooking(booking._id)}
+                  >
+                    Cancel reservation
+                  </button>
+                )}
+              </div>
+
+              {booking.status === "confirmed" && booking.totalPrice > 0 && booking.paymentStatus !== "paid" && (
+                <PayPanel
+                  booking={booking}
+                  onPaid={() => {
+                    setBookings((current) =>
+                      current.map((item) => (item._id === booking._id ? { ...item, paymentStatus: "paid" } : item))
+                    );
+                    setNotice("Payment received. Enjoy your trip!");
+                  }}
+                />
               )}
+
+              {booking.listing &&
+                booking.status === "confirmed" &&
+                !booking.reviewed &&
+                new Date(booking.checkOut) <= new Date() && (
+                  <ReviewForm
+                    bookingId={booking._id}
+                    onDone={() => {
+                      setBookings((current) =>
+                        current.map((item) => (item._id === booking._id ? { ...item, reviewed: true } : item))
+                      );
+                      setNotice("Thank you, your review is posted.");
+                    }}
+                  />
+                )}
             </article>
           ))}
         </div>

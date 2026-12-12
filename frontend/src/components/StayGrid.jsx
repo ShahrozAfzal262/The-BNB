@@ -52,6 +52,12 @@ export default function StayGrid({
   date = "",
   limit = 0,
   minGuests = 0,
+  checkIn = "",
+  checkOut = "",
+  minPrice = "",
+  maxPrice = "",
+  bedrooms = "",
+  sort = "",
 }) {
   const { user } = useAuth();
 
@@ -72,6 +78,9 @@ export default function StayGrid({
     if (kind) params.set("kind", kind);
     if (collection) params.set("collection", collection);
     if (city) params.set("city", city);
+    for (const [key, value] of Object.entries({ checkIn, checkOut, minPrice, maxPrice, bedrooms, sort })) {
+      if (value) params.set(key, value);
+    }
     if (limit) params.set("limit", String(limit));
 
     let isActive = true;
@@ -95,7 +104,7 @@ export default function StayGrid({
     return () => {
       isActive = false;
     };
-  }, [category, search, kind, collection, city, limit]);
+  }, [category, search, kind, collection, city, limit, checkIn, checkOut, minPrice, maxPrice, bedrooms, sort]);
 
   useEffect(() => {
     onLoaded?.(loading ? [] : filteredStays);
@@ -141,14 +150,21 @@ export default function StayGrid({
       : `${filteredStays.length} ${filteredStays.length === 1 ? "place" : "places"} to explore`;
 
   // Dates shown on every card: the date chosen in the search bar, or a trip starting in 3 days
-  const nights = 5;
-  const start = date ? new Date(`${date}T12:00:00`) : new Date(Date.now() + 3 * 86400000);
+  const hasRange = Boolean(checkIn && checkOut && checkOut > checkIn);
+  const nights = hasRange ? Math.round((new Date(checkOut) - new Date(checkIn)) / 86400000) : 5;
+  const firstDay = hasRange ? checkIn : date;
+  const start = firstDay ? new Date(`${firstDay}T12:00:00`) : new Date(Date.now() + 3 * 86400000);
   const end = new Date(start.getTime() + nights * 86400000);
   const month = (value) => value.toLocaleDateString("en-US", { month: "short" });
   const tripLabel =
     month(start) === month(end)
       ? `${month(start)} ${start.getDate()} – ${end.getDate()}`
       : `${month(start)} ${start.getDate()} – ${month(end)} ${end.getDate()}`;
+
+  // Keep the searched dates and guests when a stay is opened
+  const tripParams = new URLSearchParams(hasRange ? { checkIn, checkOut } : {});
+  if (minGuests) tripParams.set("guests", String(minGuests));
+  const tripQuery = tripParams.size ? `?${tripParams}` : "";
 
   return (
     <section className="listing-section" id={search || collection || kind ? "search-results-listings" : undefined}>
@@ -185,7 +201,7 @@ export default function StayGrid({
               isFavorite={favoriteIds.has(stay._id)}
               onFavoriteChange={updateFavorite}
               onHover={onHover}
-              trip={compact && (stay.kind === "Stay" || stay.kind === "Hotel") ? { nights, label: tripLabel } : undefined}
+              trip={compact && (stay.kind === "Stay" || stay.kind === "Hotel") ? { nights, label: tripLabel, query: tripQuery } : undefined}
             />
           ))}
         </div>

@@ -21,6 +21,16 @@ export default function AdminPage() {
       .catch((requestError) => setError(getErrorMessage(requestError)));
   }, [user]);
 
+  async function markRefunded(id) {
+    if (!window.confirm("Only continue if you have already sent this refund in the payment provider's portal.")) return;
+    try {
+      await api(`/payments/${id}/refunded`, { method: "PATCH" });
+      setData((current) => ({ ...current, refunds: current.refunds.filter((item) => item.id !== id) }));
+    } catch (requestError) {
+      window.alert(getErrorMessage(requestError));
+    }
+  }
+
   if (!user?.isAdmin) {
     return <ErrorState message="Only admins can open this page." />;
   }
@@ -72,6 +82,45 @@ export default function AdminPage() {
           <small>{hosts.length} hosts</small>
         </div>
       </div>
+
+      {data.refunds?.length > 0 && (
+        <section className="admin-section">
+          <h2>Refunds to send</h2>
+          <div className="admin-table-wrap">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>Guest</th>
+                  <th>Paid with</th>
+                  <th>Reference</th>
+                  <th>Amount</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.refunds.map((refund) => (
+                  <tr key={refund.id}>
+                    <td>
+                      <strong>{refund.guest}</strong>
+                      <small>{refund.email}</small>
+                    </td>
+                    <td>{refund.provider}</td>
+                    <td>{refund.reference}</td>
+                    <td>
+                      {refund.currency} {refund.amount.toLocaleString()}
+                    </td>
+                    <td>
+                      <button className="outline-button" type="button" onClick={() => markRefunded(refund.id)}>
+                        Mark as refunded
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
 
       <section className="admin-section">
         <h2>Last 6 months</h2>
@@ -157,6 +206,7 @@ export default function AdminPage() {
                   <td>{money(booking.amount)}</td>
                   <td>
                     <span className={`status-pill status-${booking.status}`}>{statusLabel[booking.status]}</span>
+                    {booking.paymentStatus === "paid" && <small>Paid</small>}
                   </td>
                   <td>{new Date(booking.createdAt).toLocaleDateString()}</td>
                 </tr>

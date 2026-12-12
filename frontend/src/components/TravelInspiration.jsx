@@ -10,7 +10,7 @@ const categories = [
   "Outdoors",
   "Things to do",
   "Travel tips & inspiration",
-  "Airbnb-friendly apartments",
+  "The bnb-friendly apartments",
 ];
 
 const destinations = [
@@ -20,13 +20,13 @@ const destinations = [
   { city: "Minneapolis", rental: "House rentals", tags: ["Popular", "Outdoors", "Things to do"] },
   { city: "Galveston", rental: "Condo rentals", tags: ["Popular", "Beach", "Things to do"] },
   { city: "Amsterdam", rental: "Apartment rentals", tags: ["Popular", "Arts & culture", "Things to do"] },
-  { city: "Cleveland", rental: "Monthly Rentals", tags: ["Popular", "Arts & culture", "Airbnb-friendly apartments"] },
-  { city: "Sacramento", rental: "House rentals", tags: ["Popular", "Outdoors", "Airbnb-friendly apartments"] },
-  { city: "Jersey City", rental: "Monthly Rentals", tags: ["Popular", "Arts & culture", "Airbnb-friendly apartments"] },
+  { city: "Cleveland", rental: "Monthly Rentals", tags: ["Popular", "Arts & culture", "The bnb-friendly apartments"] },
+  { city: "Sacramento", rental: "House rentals", tags: ["Popular", "Outdoors", "The bnb-friendly apartments"] },
+  { city: "Jersey City", rental: "Monthly Rentals", tags: ["Popular", "Arts & culture", "The bnb-friendly apartments"] },
   { city: "Savannah", rental: "Vacation rentals", tags: ["Popular", "Arts & culture", "Outdoors"] },
   { city: "Manhattan", rental: "Condo rentals", tags: ["Popular", "Things to do", "Arts & culture"] },
-  { city: "Kansas City", rental: "Monthly Rentals", tags: ["Popular", "Travel tips & inspiration", "Airbnb-friendly apartments"] },
-  { city: "Charlotte", rental: "Apartment rentals", tags: ["Popular", "Outdoors", "Airbnb-friendly apartments"] },
+  { city: "Kansas City", rental: "Monthly Rentals", tags: ["Popular", "Travel tips & inspiration", "The bnb-friendly apartments"] },
+  { city: "Charlotte", rental: "Apartment rentals", tags: ["Popular", "Outdoors", "The bnb-friendly apartments"] },
   { city: "London", rental: "House rentals", tags: ["Popular", "Arts & culture", "Things to do", "Travel tips & inspiration"] },
   { city: "Athens", rental: "House rentals", tags: ["Popular", "Arts & culture", "Things to do"] },
   { city: "Santo Domingo", rental: "Apartment rentals", tags: ["Popular", "Beach", "Arts & culture"] },
@@ -36,10 +36,10 @@ const destinations = [
   { city: "Maui", rental: "Beach house rentals", tags: ["Beach", "Outdoors", "Things to do"] },
   { city: "Malibu", rental: "Beach house rentals", tags: ["Beach", "Travel tips & inspiration"] },
   { city: "Boulder", rental: "Cabin rentals", tags: ["Mountains", "Outdoors", "Things to do"] },
-  { city: "New York", rental: "Apartment rentals", tags: ["Arts & culture", "Things to do", "Airbnb-friendly apartments"] },
+  { city: "New York", rental: "Apartment rentals", tags: ["Arts & culture", "Things to do", "The bnb-friendly apartments"] },
   { city: "Los Angeles", rental: "Apartment rentals", tags: ["Things to do", "Arts & culture", "Travel tips & inspiration"] },
   { city: "Seattle", rental: "Vacation rentals", tags: ["Outdoors", "Travel tips & inspiration"] },
-  { city: "Miami", rental: "Condo rentals", tags: ["Beach", "Things to do", "Airbnb-friendly apartments"] },
+  { city: "Miami", rental: "Condo rentals", tags: ["Beach", "Things to do", "The bnb-friendly apartments"] },
 ];
 
 const extraDestinations = [
@@ -85,7 +85,7 @@ export const categoryHero = {
     city: "Paris",
     country: "France",
     title: "House vacation rentals in Paris",
-    description: "Find and book unique houses on Airbnb",
+    description: "Find and book unique houses on The bnb",
     image: "photo-1502602898657-3e91760cbb34",
   },
   "Arts & culture": {
@@ -131,10 +131,10 @@ export const categoryHero = {
     description: "Find a stay that makes the journey memorable",
     image: "photo-1513635269975-59663e0ac1ad",
   },
-  "Airbnb-friendly apartments": {
+  "The bnb-friendly apartments": {
     city: "New York",
     country: "United States",
-    title: "Airbnb-friendly apartments in New York",
+    title: "The bnb-friendly apartments in New York",
     description: "Find an apartment for your next city stay",
     image: "photo-1600210492486-724fe5c67fb0",
   },

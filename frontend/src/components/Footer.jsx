@@ -8,7 +8,7 @@ const footerSections = [
     links: [
       ["Help Center", "/help"],
       ["Get help with a safety issue", "/safety"],
-      ["AirCover", "/aircover"],
+      ["Guest protection", "/aircover"],
       ["Travel insurance", "/travel-insurance"],
       ["Anti-discrimination", "/anti-discrimination"],
       ["Disability support", "/accessibility"],
@@ -19,11 +19,11 @@ const footerSections = [
   {
     title: "Hosting",
     links: [
-      ["The bnb your home", "/host/home"],
-      ["The bnb your hotel", "/host/hotel"],
-      ["The bnb your experience", "/host/experience"],
-      ["The bnb your service", "/host/service"],
-      ["AirCover for Hosts", "/aircover/hosts"],
+      ["List your home", "/host/home"],
+      ["List your hotel", "/host/hotel"],
+      ["List your experience", "/host/experience"],
+      ["List your service", "/host/service"],
+      ["Host protection", "/aircover/hosts"],
       ["Earnings Protection", "/host/earnings"],
       ["Hosting resources", "/host/resources"],
       ["Community forum", "/community"],
@@ -42,7 +42,7 @@ const footerSections = [
       ["Careers", "/careers"],
       ["Investors", "/investors"],
       ["Gift cards", "/gift-cards"],
-      ["Airbnb.org emergency stays", "/emergency-stays"],
+      ["Emergency stays", "/emergency-stays"],
     ],
   },
 ];

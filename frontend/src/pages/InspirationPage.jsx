@@ -12,7 +12,7 @@ const categories = [
   "Outdoors",
   "Things to do",
   "Travel tips & inspiration",
-  "Airbnb-friendly apartments",
+  "The bnb-friendly apartments",
 ];
 
 function categorySlug(category) {
@@ -66,8 +66,8 @@ export default function InspirationPage() {
   return (
     <main className="inspiration-landing">
       <header className="inspiration-landing-header">
-        <Link to="/" className="inspiration-landing-brand" aria-label="Airbnb home">
-          <img src="/airbnb-logo.png" alt="Airbnb" />
+        <Link to="/" className="inspiration-landing-brand" aria-label="The bnb home">
+          <img src="/bnb-logo.svg" alt="The bnb" />
         </Link>
         <nav className="inspiration-landing-actions" aria-label="Account">
           <Link to={user ? "/host/new" : "/register"}>Become a host</Link>

@@ -1,10 +1,15 @@
 // Photos are stored as plain URLs. This helper asks the image host for a smaller
 // version so cards load fast and the big detail photo stays sharp.
+import { API_BASE } from "../api.js";
+
 export const FALLBACK_IMAGE =
   "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=800&q=80";
 
 export function imageUrl(src, width = 640) {
   if (!src || typeof src !== "string") return FALLBACK_IMAGE;
+
+  // Photos uploaded by hosts live on the backend
+  if (src.startsWith("/api/uploads/")) return API_BASE + src.slice("/api".length);
 
   if (src.includes("unsplash.com")) {
     const [base, query = ""] = src.split("?");

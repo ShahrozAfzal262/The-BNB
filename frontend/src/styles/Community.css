@@ -1,0 +1,106 @@
+/* Reviews, messages, profile, photo manager, filters */
+.muted { color: #6a6a6a; font-size: 14px; }
+.stars { display: inline-flex; gap: 2px; color: var(--accent-dark); }
+.reviews { padding: 30px 0; }
+.reviews h2 { margin: 0 0 14px; font: 700 19px "Manrope", sans-serif; }
+.review-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 26px; }
+.review-grid header { display: flex; align-items: center; gap: 11px; margin-bottom: 8px; }
+.review-grid header div { display: grid; gap: 2px; font-size: 14px; }
+.review-grid small { color: #6a6a6a; }
+.review-grid p { margin: 6px 0 0; font-size: 14px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+.review-form { display: grid; grid-column: 1 / -1; gap: 10px; justify-items: start; padding-top: 14px; border-top: 1px solid var(--line); }
+.review-form textarea { width: 100%; padding: 11px; border: 1px solid #d7dcdb; border-radius: 10px; font-size: 14px; resize: vertical; }
+.star-input button { padding: 3px; border: 0; background: none; color: var(--accent-dark); }
+.trip-actions { display: grid; gap: 8px; }
+.host-bio { margin: 14px 0 0; color: #60696c; font-size: 14px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+.host-summary .outline-button { margin-left: auto; white-space: nowrap; }
+
+.booking-lines { display: grid; gap: 9px; margin: 17px 0 0; padding-top: 14px; border-top: 1px solid var(--line); font-size: 14px; }
+.booking-lines div { display: flex; justify-content: space-between; gap: 12px; }
+.booking-lines dd { margin: 0; }
+.booking-lines .total { padding-top: 10px; border-top: 1px solid var(--line); font-weight: 700; }
+
+.messages-page { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 20px; height: 680px; padding: 28px 5.1%; }
+.messages-page h1 { margin: 0 0 14px; font: 700 26px "Manrope", sans-serif; }
+.thread-list { overflow-y: auto; }
+.thread-list > a { display: flex; align-items: center; gap: 12px; padding: 11px; border-radius: 12px; text-decoration: none; }
+.thread-list > a:hover, .thread-list > a.active { background: var(--cream); }
+.thread-list img { width: 52px; height: 52px; flex: none; border-radius: 10px; object-fit: cover; }
+.thread-list span { display: grid; min-width: 0; flex: 1; gap: 2px; }
+.thread-list strong { font-size: 14px; }
+.thread-list small { overflow: hidden; color: #6a6a6a; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.thread-list .is-unread { color: var(--ink); font-weight: 700; }
+.thread-list b, .menu-badge { display: inline-grid; min-width: 20px; height: 20px; padding: 0 6px; place-items: center; border-radius: 10px; background: var(--accent-dark); color: #fff; font-size: 11px; }
+.thread { display: flex; min-height: 0; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; }
+.thread-empty { align-items: center; justify-content: center; color: #6a6a6a; }
+.thread > header { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.thread > header div { display: grid; gap: 2px; }
+.thread > header div a { color: #6a6a6a; font-size: 13px; }
+.thread-back { display: none; }
+.thread-messages { display: flex; flex: 1; flex-direction: column; gap: 10px; overflow-y: auto; padding: 18px; }
+.bubble { max-width: 75%; align-self: flex-start; }
+.bubble p { margin: 0 0 3px; padding: 10px 14px; border-radius: 16px; background: var(--cream); font-size: 14px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+.bubble time { color: #6a6a6a; font-size: 11px; }
+.bubble.mine { align-self: flex-end; text-align: right; }
+.bubble.mine p { background: var(--ink); color: #fff; text-align: left; }
+.thread > .notice { margin: 0 14px 10px; }
+.thread form { display: flex; gap: 10px; padding: 14px; border-top: 1px solid var(--line); }
+.thread form input { min-width: 0; flex: 1; padding: 0 14px; border: 1px solid #d7dcdb; border-radius: 10px; font-size: 14px; }
+
+.profile-page { max-width: 680px; margin: 0 auto; }
+.profile-page form { display: grid; gap: 16px; justify-items: start; margin-top: 26px; padding-bottom: 30px; border-bottom: 1px solid var(--line); }
+.profile-page h2 { margin: 0; font: 700 18px "Manrope", sans-serif; }
+.profile-page label { display: grid; width: 100%; gap: 6px; font-size: 13px; font-weight: 600; }
+.profile-page input, .profile-page textarea { width: 100%; padding: 11px 13px; border: 1px solid #d7dcdb; border-radius: 10px; font-size: 14px; font-weight: 400; }
+.profile-page input:disabled { background: #f6f6f5; color: #6a6a6a; }
+
+.photo-manager { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin: 14px 0; }
+.photo-manager figure { position: relative; margin: 0; }
+.photo-manager img { width: 100%; height: 105px; border-radius: 10px; background: #f1f1ef; object-fit: cover; }
+.photo-manager figure > button { position: absolute; top: 6px; right: 6px; display: grid; width: 26px; height: 26px; place-items: center; border: 0; border-radius: 50%; background: #fff; }
+.photo-manager figcaption { margin-top: 4px; font-size: 12px; }
+.photo-manager figcaption button { padding: 0; border: 0; background: none; text-decoration: underline; }
+.photo-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.photo-add input[type="url"] { width: auto; min-width: 180px; flex: 1; }
+.host-form .photo-upload { position: relative; display: inline-flex; flex-direction: row; align-items: center; margin: 0; cursor: pointer; }
+.photo-upload:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+.host-form .photo-upload input { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; opacity: 0; }
+
+.filter-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px 0; border-bottom: 1px solid #eee; }
+.filter-fields label { display: grid; gap: 4px; color: #333; font-size: 12px; font-weight: 600; }
+.filter-fields input, .filter-fields select, .sort-select { width: 100%; padding: 8px; border: 1px solid #d7d7d7; border-radius: 8px; background: #fff; font-size: 13px; }
+.sort-select { width: auto; flex: none; border-radius: 24px; }
+.suggestion-icon { display: grid !important; width: 48px; height: 48px; flex: none; place-items: center; border-radius: 10px; background: var(--cream); color: var(--accent-dark); }
+
+@media (max-width: 700px) {
+  .messages-page { grid-template-columns: 1fr; height: 600px; padding: 20px 5%; }
+  .messages-page.has-thread .thread-list, .messages-page:not(.has-thread) .thread { display: none; }
+  .thread-back { display: block; }
+  .host-summary { flex-wrap: wrap; }
+  .trip-actions { grid-column: 1 / -1; }
+}
+
+/* Galleries with one or two photos */
+.detail-gallery.gallery-1 { grid-template-columns: 1fr; grid-template-rows: 380px; }
+.detail-gallery.gallery-2 { grid-template-columns: 1fr 1fr; grid-template-rows: 380px; }
+.detail-gallery.gallery-1 .gallery-tile:first-child,
+.detail-gallery.gallery-2 .gallery-tile:first-child { grid-column: auto; grid-row: auto; }
+.detail-gallery.gallery-2 .gallery-tile:nth-child(2) { display: block; }
+@media (max-width: 700px) {
+  .detail-gallery.gallery-1, .detail-gallery.gallery-2 { grid-template-rows: 240px; }
+  .nav-search .date-display { font-size: 9px; }
+  .detail-location { flex-wrap: wrap; }
+  .detail-location span { white-space: nowrap; }
+}
+
+/* Payment */
+.pay-panel { display: grid; grid-column: 1 / -1; gap: 12px; justify-items: start; margin: 0; padding-top: 14px; border-top: 1px solid var(--line); font-size: 14px; }
+.pay-options { display: grid; width: 100%; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.pay-options label { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid #d7dcdb; border-radius: 12px; cursor: pointer; }
+.pay-options label.selected { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.pay-options label:has(:disabled) { color: #6a6a6a; background: #f8f8f7; cursor: not-allowed; }
+.pay-options span { display: grid; gap: 2px; font-weight: 600; }
+.pay-options small { color: #6a6a6a; font-weight: 400; }
+.pay-options input { accent-color: var(--ink); }
+.pay-panel input[type="tel"] { width: min(320px, 100%); padding: 11px 13px; border: 1px solid #d7dcdb; border-radius: 10px; }
+.pay-panel .notice { margin: 0; }

@@ -160,7 +160,7 @@ const finalImages = images.length ? images : [fallbackImage];
     </>
   );
 
-  // Airbnb-style card used on the list + map page: type in city, rating, beds, dates and total price
+  // Card used on the list + map page: type in city, rating, beds, dates and total price
   const tripDetail = trip ? (
     <>
       <span className="stay-title">
@@ -182,7 +182,7 @@ const finalImages = images.length ? images : [fallbackImage];
       <span className="stay-capacity">{trip.label}</span>
 
       <span className="stay-price">
-        <strong>${stay.price * trip.nights}</strong> for {trip.nights} nights
+        <strong>${stay.price * trip.nights + (stay.cleaningFee || 0)}</strong> for {trip.nights} night{trip.nights === 1 ? "" : "s"}
       </span>
     </>
   ) : null;
@@ -197,7 +197,7 @@ const finalImages = images.length ? images : [fallbackImage];
       {preview ? (
         <div className="stay-image-wrap">{imageContent}</div>
       ) : (
-        <Link className="stay-image-wrap" to={`/stays/${stay._id}`}>
+        <Link className="stay-image-wrap" to={`/stays/${stay._id}${trip?.query || ""}`}>
           {imageContent}
         </Link>
       )}
@@ -219,7 +219,7 @@ const finalImages = images.length ? images : [fallbackImage];
       {preview ? (
         <div className="card-details">{detailContent}</div>
       ) : (
-        <Link className="card-details" to={`/stays/${stay._id}`}>
+        <Link className="card-details" to={`/stays/${stay._id}${trip?.query || ""}`}>
           {detailContent}
         </Link>
       )}

@@ -6,6 +6,7 @@ import { FavoritesProvider } from "./context/FavoritesContext.jsx";
 import App from "./App.jsx";
 import "./styles.css";
 import "./styles/Stayora.css";
+import "./styles/Community.css";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>

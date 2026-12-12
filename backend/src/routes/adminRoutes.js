@@ -1,6 +1,7 @@
 import { Router } from "express";
 import Booking from "../models/Booking.js";
 import Listing from "../models/Listing.js";
+import Payment from "../models/Payment.js";
 import { requireAdmin, requireAuth } from "../middleware/authMiddleware.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { platformFeePercent } from "../utils/admin.js";
@@ -18,12 +19,13 @@ router.get(
   "/summary",
   asyncHandler(async (_req, res) => {
     const fee = platformFeePercent();
-    const [bookings, listingCounts] = await Promise.all([
+    const [bookings, listingCounts, refunds] = await Promise.all([
       Booking.find()
         .populate({ path: "listing", select: "title host kind", populate: { path: "host", select: "name email" } })
         .populate("guest", "name email")
         .sort({ createdAt: -1 }),
       Listing.aggregate([{ $group: { _id: "$host", listings: { $sum: 1 } } }]),
+      Payment.find({ status: "refund_due" }).populate("guest", "name email").sort({ paidAt: 1 }),
     ]);
 
     const totals = { confirmed: 0, pending: 0, cancelled: 0, confirmedCount: 0, pendingCount: 0, cancelledCount: 0 };
@@ -97,6 +99,15 @@ router.get(
 
     res.json({
       feePercent: fee,
+      refunds: refunds.map((payment) => ({
+        id: payment._id,
+        guest: payment.guest?.name || "",
+        email: payment.guest?.email || "",
+        provider: payment.provider,
+        reference: payment.providerId || payment.reference,
+        amount: payment.amount,
+        currency: payment.currency,
+      })),
       totals: {
         grossBookings: money(totals.confirmed),
         platformProfit: profit,
@@ -119,6 +130,7 @@ router.get(
       recent: bookings.slice(0, 12).map((booking) => ({
         id: booking._id,
         status: booking.status,
+        paymentStatus: booking.paymentStatus,
         amount: booking.totalPrice,
         createdAt: booking.createdAt,
         listing: booking.listing?.title || "Deleted stay",

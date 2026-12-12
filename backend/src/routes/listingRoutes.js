@@ -2,6 +2,9 @@ import { Router } from "express";
 import mongoose from "mongoose";
 import Listing from "../models/Listing.js";
 import Booking from "../models/Booking.js";
+import Conversation from "../models/Conversation.js";
+import Message from "../models/Message.js";
+import Review from "../models/Review.js";
 import { requireAuth } from "../middleware/authMiddleware.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { findCoordinates } from "../utils/geo.js";
@@ -30,6 +33,8 @@ function listingInput(body) {
     city: typeof location === "string" ? location.split(",")[0].trim() : undefined,
     category: body.category,
     price: body.price,
+    cleaningFee: validNumber(body.cleaningFee, 0, 10000) ?? 0,
+    ...(typeof body.propertyType === "string" && body.propertyType.trim() ? { propertyType: body.propertyType } : {}),
     guests: body.guests,
     bedrooms: body.bedrooms,
     bathrooms: body.bathrooms,
@@ -67,6 +72,7 @@ router.get(
     const filter = {};
     const and = [];
     const { category, kind, collection, city, search, minPrice, maxPrice, freeCancellation, instantBook } = req.query;
+    const { checkIn, checkOut, guests, bedrooms, bathrooms, sort } = req.query;
 
     if (typeof category === "string" && categories.includes(category)) filter.category = category;
     if (typeof kind === "string") {
@@ -81,10 +87,30 @@ router.get(
     if (typeof search === "string" && search.trim()) and.push(...searchFilter(search));
     if (freeCancellation === "true") filter.freeCancellation = true;
     if (instantBook === "true") filter.instantBook = true;
-    if (minPrice || maxPrice) {
+    const lowest = validNumber(minPrice, 0, 1e6);
+    const highest = validNumber(maxPrice, 0, 1e6);
+    if (lowest !== undefined || highest !== undefined) {
       filter.price = {};
-      if (Number.isFinite(Number(minPrice))) filter.price.$gte = Number(minPrice);
-      if (Number.isFinite(Number(maxPrice))) filter.price.$lte = Number(maxPrice);
+      if (lowest !== undefined) filter.price.$gte = lowest;
+      if (highest !== undefined) filter.price.$lte = highest;
+    }
+    for (const [field, value] of Object.entries({ guests, bedrooms, bathrooms })) {
+      const minimum = validNumber(value, 1, 30);
+      if (minimum !== undefined) filter[field] = { $gte: minimum };
+    }
+
+    // Hide homes and hotels that are already taken on the chosen dates (activities can be shared).
+    if (typeof checkIn === "string" && typeof checkOut === "string") {
+      const start = new Date(checkIn);
+      const end = new Date(checkOut);
+      if (!Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime()) && end > start) {
+        const taken = await Booking.distinct("listing", {
+          status: { $in: ["pending", "confirmed"] },
+          checkIn: { $lt: end },
+          checkOut: { $gt: start },
+        });
+        if (taken.length) and.push({ $or: [{ _id: { $nin: taken } }, { kind: { $in: ["Experience", "Service"] } }] });
+      }
     }
     if (and.length) filter.$and = and;
 
@@ -92,9 +118,11 @@ router.get(
     const limit = Number.isInteger(requested) && requested > 0 ? Math.min(requested, 400) : 100;
 
     // Listings added by hosts (rank 0) come first, then the seeded rows in their original order.
+    const orders = { priceAsc: { price: 1, _id: 1 }, priceDesc: { price: -1, _id: 1 }, rating: { rating: -1, reviews: -1, _id: 1 } };
+    const order = typeof sort === "string" && Object.hasOwn(orders, sort) ? orders[sort] : { rank: 1, createdAt: -1 };
     const listings = await Listing.find(filter)
       .populate("host", "name")
-      .sort({ rank: 1, createdAt: -1 })
+      .sort(order)
       .limit(limit);
     res.json({ listings });
   }),
@@ -119,12 +147,27 @@ router.get(
 );
 
 router.get(
+  "/:id/reviews",
+  asyncHandler(async (req, res) => {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: "Invalid listing identifier" });
+    }
+    const reviews = await Review.find({ listing: req.params.id })
+      .select("rating comment createdAt guest")
+      .populate("guest", "name")
+      .sort({ createdAt: -1 })
+      .limit(50);
+    return res.json({ reviews });
+  }),
+);
+
+router.get(
   "/:id",
   asyncHandler(async (req, res) => {
     if (!mongoose.isValidObjectId(req.params.id)) {
       return res.status(400).json({ message: "Invalid listing identifier" });
     }
-    const listing = await Listing.findById(req.params.id).populate("host", "name");
+    const listing = await Listing.findById(req.params.id).populate("host", "name bio createdAt");
     if (!listing) return res.status(404).json({ message: "Stay not found" });
     return res.json({ listing });
   }),
@@ -163,9 +206,22 @@ router.delete(
     if (!mongoose.isValidObjectId(req.params.id)) {
       return res.status(400).json({ message: "Invalid listing identifier" });
     }
+    const owesGuests = await Booking.exists({
+      listing: req.params.id,
+      $or: [{ paymentStatus: "refund_due" }, { paymentStatus: "paid", checkOut: { $gt: new Date() } }],
+    });
+    if (owesGuests && (await Listing.exists({ _id: req.params.id, host: req.user._id }))) {
+      return res.status(409).json({ message: "This stay has paid upcoming bookings or open refunds, so it cannot be deleted yet" });
+    }
     const listing = await Listing.findOneAndDelete({ _id: req.params.id, host: req.user._id });
     if (!listing) return res.status(404).json({ message: "Stay not found or you do not own it" });
-    await Booking.deleteMany({ listing: listing._id });
+    const threads = await Conversation.find({ listing: listing._id }).distinct("_id");
+    await Promise.all([
+      Booking.deleteMany({ listing: listing._id }),
+      Review.deleteMany({ listing: listing._id }),
+      Message.deleteMany({ conversation: { $in: threads } }),
+      Conversation.deleteMany({ listing: listing._id }),
+    ]);
     return res.json({ message: "Stay deleted" });
   }),
 );

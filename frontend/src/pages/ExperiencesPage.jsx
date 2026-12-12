@@ -10,7 +10,7 @@ import "../styles/Experiences.css";
    Only the row titles are defined here. */
 const originals = {
   id: "originals",
-  title: "Airbnb Originals",
+  title: "The bnb Originals",
   subtitle: "Hosted by the world’s most interesting people",
   badge: "Original",
 };

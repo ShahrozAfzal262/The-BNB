@@ -2,12 +2,13 @@ import { Router } from "express";
 import mongoose from "mongoose";
 import Booking from "../models/Booking.js";
 import Listing from "../models/Listing.js";
+import Payment from "../models/Payment.js";
+import Review from "../models/Review.js";
 import { requireAuth } from "../middleware/authMiddleware.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { platformFeePercent } from "../utils/admin.js";
 
 const router = Router();
-const MAX_GUESTS = 12;
 
 router.use(requireAuth);
 
@@ -17,7 +18,10 @@ router.get(
     const bookings = await Booking.find({ guest: req.user._id })
       .populate({ path: "listing", select: "title location image price host kind priceUnit" })
       .sort({ createdAt: -1 });
-    res.json({ bookings });
+    const reviewed = new Set((await Review.find({ guest: req.user._id }).distinct("booking")).map(String));
+    res.json({
+      bookings: bookings.map((booking) => ({ ...booking.toObject(), reviewed: reviewed.has(String(booking._id)) })),
+    });
   }),
 );
 
@@ -152,13 +156,14 @@ router.post(
     if (listing.comingSoon) {
       return res.status(400).json({ message: "This is not open for booking yet" });
     }
-    if (numberOfGuests > MAX_GUESTS) {
-      return res.status(400).json({ message: `You can book for up to ${MAX_GUESTS} guests` });
+    if (numberOfGuests > listing.guests) {
+      return res.status(400).json({ message: `This place allows up to ${listing.guests} guests` });
     }
 
     const isActivity = listing.kind === "Experience" || listing.kind === "Service";
     let end;
     let totalPrice;
+    let cleaningFee = 0;
 
     if (isActivity) {
       // One date, many guests can share the same activity: no date conflict check.
@@ -180,7 +185,8 @@ router.post(
       if (conflict) return res.status(409).json({ message: "Those dates are already booked" });
 
       const nights = Math.ceil((end - start) / 86400000);
-      totalPrice = listing.price * nights;
+      cleaningFee = listing.cleaningFee || 0;
+      totalPrice = listing.price * nights + cleaningFee;
     }
 
     const booking = await Booking.create({
@@ -189,8 +195,10 @@ router.post(
       checkIn: start,
       checkOut: end,
       guests: numberOfGuests,
+      cleaningFee,
       totalPrice,
-      status: "pending",
+      // Instant Book skips the host's approval
+      status: listing.instantBook ? "confirmed" : "pending",
     });
     const populatedBooking = await booking.populate("listing", "title location image price kind priceUnit");
     return res.status(201).json({ booking: populatedBooking });
@@ -208,11 +216,18 @@ router.patch(
   _id: req.params.id,
   guest: req.user._id,
   status: { $in: ["pending", "confirmed"] },
+  // A finished trip can no longer be cancelled
+  checkOut: { $gt: new Date() },
 },
       { status: "cancelled" },
       { new: true },
     ).populate("listing", "title location image price");
-    if (!booking) return res.status(404).json({ message: "Booking not found or already cancelled" });
+    if (!booking) return res.status(404).json({ message: "Booking not found, already cancelled or already finished" });
+    if (booking.paymentStatus === "paid") {
+      booking.paymentStatus = "refund_due";
+      await booking.save();
+      await Payment.updateOne({ booking: booking._id, status: "paid" }, { status: "refund_due" });
+    }
     return res.json({ booking });
   }),
 );

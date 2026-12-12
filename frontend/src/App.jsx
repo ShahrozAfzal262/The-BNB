@@ -20,6 +20,9 @@ import HotelsPage from "./pages/HotelsPage.jsx";
 import ExperiencesPage from "./pages/ExperiencesPage.jsx";
 import AdminPage from "./pages/AdminPage.jsx";
 
+import MessagesPage from "./pages/MessagesPage.jsx";
+import ProfilePage from "./pages/ProfilePage.jsx";
+
 import FooterInfoPage, { footerPagePaths } from "./pages/FooterInfoPage.jsx";
 
 export default function App() {
@@ -95,6 +98,11 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+
+        {["/messages", "/messages/:id"].map((path) => (
+          <Route key={path} path={path} element={<ProtectedRoute><MessagesPage /></ProtectedRoute>} />
+        ))}
+        <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
 
         {footerPagePaths.map((path) => (
           <Route

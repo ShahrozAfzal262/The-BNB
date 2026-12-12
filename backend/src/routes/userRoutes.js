@@ -1,5 +1,7 @@
 import { Router } from "express";
+import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
+import { rateLimit } from "express-rate-limit";
 import { requireAuth } from "../middleware/authMiddleware.js";
 import Listing from "../models/Listing.js";
 import Booking from "../models/Booking.js";
@@ -19,9 +21,51 @@ router.get(
       User.findById(req.user._id).select("favorites").lean(),
     ]);
     res.json({
-      user: { id: req.user._id, name: req.user.name, email: req.user.email, isAdmin: isAdminUser(req.user) },
+      user: { id: req.user._id, name: req.user.name, email: req.user.email, bio: req.user.bio || "", isAdmin: isAdminUser(req.user) },
       stats: { listings, bookings, favorites: savedStays.favorites.length },
     });
+  }),
+);
+
+router.patch(
+  "/me",
+  asyncHandler(async (req, res) => {
+    const name = typeof req.body.name === "string" ? req.body.name.trim() : "";
+    const bio = typeof req.body.bio === "string" ? req.body.bio.trim() : "";
+    if (!name || name.length > 80 || bio.length > 500) {
+      return res.status(400).json({ message: "Enter your name (up to 80 characters) and a bio of up to 500 characters" });
+    }
+    req.user.name = name;
+    req.user.bio = bio;
+    await req.user.save();
+    return res.json({ user: { id: req.user._id, name, email: req.user.email, bio, isAdmin: isAdminUser(req.user) } });
+  }),
+);
+
+const passwordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { message: "Too many attempts. Please try again later." },
+});
+
+router.put(
+  "/me/password",
+  passwordLimiter,
+  asyncHandler(async (req, res) => {
+    const current = typeof req.body.currentPassword === "string" ? req.body.currentPassword : "";
+    const next = typeof req.body.newPassword === "string" ? req.body.newPassword : "";
+    if (next.length < 8 || next.length > 72) {
+      return res.status(400).json({ message: "The new password must be between 8 and 72 characters" });
+    }
+    const account = await User.findById(req.user._id).select("+passwordHash");
+    if (!(await bcrypt.compare(current, account.passwordHash))) {
+      return res.status(400).json({ message: "Your current password is not correct" });
+    }
+    account.passwordHash = await bcrypt.hash(next, 12);
+    await account.save();
+    return res.json({ message: "Password updated" });
   }),
 );
 
